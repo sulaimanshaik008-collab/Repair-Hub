@@ -1,13 +1,9 @@
 import java.util.*;
 import java.io.*;
-
-// Cost estimation contract implemented by each device type
-interface Serviceable {
+interface Serviceable{
     double estimateCost(String subCategory);
 }
-
-// Represents one reported problem on a device
-class Issue {
+class Issue{
     private String category;
     private String subCategory;
     private String description;
@@ -32,10 +28,8 @@ class Issue {
                 " | Cost: Rs." + estimatedCost + " | Status: " + status;
     }
 }
-
-// Base class for any repairable device
 abstract class Device implements Serviceable {
-    protected String deviceType; // "Mobile" or "Laptop"
+    protected String deviceType;
     protected String deviceId;
     protected String brand;
     protected String model;
@@ -56,7 +50,6 @@ abstract class Device implements Serviceable {
         return deviceId + " - " + brand + " " + model + " (Owner: " + customerName + ")";
     }
 }
-
 class Mobile extends Device {
     public Mobile(String deviceId, String brand, String model, String customerName) {
         super("Mobile", deviceId, brand, model, customerName);
@@ -86,7 +79,6 @@ class Mobile extends Device {
         }
     }
 }
-
 class Laptop extends Device {
     public Laptop(String deviceId, String brand, String model, String customerName) {
         super("Laptop", deviceId, brand, model, customerName);
@@ -114,8 +106,6 @@ class Laptop extends Device {
         }
     }
 }
-
-// A customer's repair request, linking a device to its reported issue(s)
 class ServiceRequest {
     private Device device;
     private List<Issue> issues;
@@ -146,12 +136,9 @@ class ServiceRequest {
         System.out.println("Estimated Total Cost: Rs." + getTotalCost());
     }
 }
-
-// Shared file storage so CustomerApp and AdminApp can read/write the same data
 class DataStore {
     private static final String FILE_NAME = "requests.txt";
     private static final String DELIM = "~";
-    // Appends a single new request (single-issue) as one line
     public static void saveRequest(ServiceRequest r) {
         try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(FILE_NAME, true)))) {
             Issue issue = r.getIssues().get(0);
@@ -166,7 +153,6 @@ class DataStore {
             System.out.println("Error saving request: " + e.getMessage());
         }
     }
-    // Loads all requests from file
     public static List<ServiceRequest> loadAllRequests() {
         List<ServiceRequest> list = new ArrayList<>();
         File file = new File(FILE_NAME);
@@ -175,8 +161,6 @@ class DataStore {
             String line;
             while ((line = br.readLine()) != null) {
                 if (line.trim().isEmpty()) continue;
-                // p[0]=type p[1]=id p[2]=brand p[3]=model p[4]=customer p[5]=date
-                // p[6]=reqStatus p[7]=issueCategory p[8]=subCategory p[9]=description p[10]=cost p[11]=issueStatus
                 String[] p = line.split(DELIM, -1);
                 Device d = p[0].equals("Mobile") ? new Mobile(p[1], p[2], p[3], p[4]) : new Laptop(p[1], p[2], p[3], p[4]);
                 ServiceRequest r = new ServiceRequest(d, p[5], p[6]);
@@ -188,7 +172,6 @@ class DataStore {
         }
         return list;
     }
-    // Rewrites the whole file after a status update
     public static void saveAll(List<ServiceRequest> requests) {
         try (PrintWriter pw = new PrintWriter(new FileWriter(FILE_NAME, false))) {
             for (ServiceRequest r : requests) {
