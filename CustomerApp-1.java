@@ -1,13 +1,11 @@
 import java.util.*;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-
-public class CustomerApp {
+import java.time.*;
+public class CustomerApp{
+    static final String DATE_PATTERN = "dd-MM-yyyy";
     static Scanner sc = new Scanner(System.in);
-
-    public static void main(String[] args) {
+    public static void main(String[] args){
         int choice;
-        do {
+        do{
             System.out.println("\n========== REPAIR HUB - CUSTOMER PORTAL ==========");
             System.out.println("1. View Available Services");
             System.out.println("2. Create New Service Request");
@@ -23,55 +21,50 @@ public class CustomerApp {
                 default: System.out.println("Invalid choice. Try again.");
             }
         } while (choice != 4);
+        sc.close();
     }
-
-    // Lets a customer browse service categories without creating a request
-    static void viewAvailableServices() {
+    static void viewAvailableServices(){
         System.out.println("\nWhich device would you like to see services for?");
         System.out.println("1. Mobile");
         System.out.println("2. Laptop");
         System.out.println("3. Both");
         int type = readInt();
-        if (type == 1) new Mobile("-", "-", "-", "-").showServiceOptions();
-        else if (type == 2) new Laptop("-", "-", "-", "-").showServiceOptions();
-        else {
-            new Mobile("-", "-", "-", "-").showServiceOptions();
-            new Laptop("-", "-", "-", "-").showServiceOptions();
-        }
+        Device mobile = new Mobile("-", "-", "-", "-");
+        Device laptop = new Laptop("-", "-", "-", "-");
+        if (type != 2) mobile.showServiceOptions();
+        if (type != 1) laptop.showServiceOptions();
     }
-
-    static void createServiceRequest() {
+    static void createServiceRequest(){
         System.out.print("\nEnter Device ID: ");
-        String id = sc.nextLine();
+        String id = readLine();
         System.out.print("Enter Customer Name: ");
-        String name = sc.nextLine();
+        String name = readLine();
         System.out.print("Enter Brand: ");
-        String brand = sc.nextLine();
+        String brand = readLine();
         System.out.print("Enter Model: ");
-        String model = sc.nextLine();
+        String model = readLine();
         System.out.println("Select Device Type: 1. Mobile  2. Laptop");
         int type = readInt();
         Device device = (type == 1) ? new Mobile(id, brand, model, name) : new Laptop(id, brand, model, name);
         device.showServiceOptions();
         System.out.print("\nEnter the sub-category exactly as shown (e.g. Screen and Display Issue): ");
-        String subCategory = sc.nextLine();
+        String subCategory = readLine();
         System.out.print("Enter issue description (e.g. Cracked Glass): ");
-        String description = sc.nextLine();
+        String description = readLine();
         System.out.print("Enter category (Hardware/Software): ");
-        String category = sc.nextLine();
+        String category = readLine();
         double cost = device.estimateCost(subCategory);
         Issue issue = new Issue(category, subCategory, description, cost, "Pending");
-        String todayDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MM-yyyy"));
+        String todayDate = LocalDate.now().format(DateTimeFormatter.ofPattern(DATE_PATTERN));
         ServiceRequest request = new ServiceRequest(device, todayDate, "Pending");
         request.addIssue(issue);
         DataStore.saveRequest(request);
         System.out.println("\nYour service request has been submitted successfully!");
         System.out.println("Please note your Device ID (" + id + ") to check status later.");
     }
-
-    static void checkMyStatus() {
+    static void checkMyStatus(){
         System.out.print("\nEnter your Device ID: ");
-        String id = sc.nextLine();
+        String id = readLine();
         List<ServiceRequest> all = DataStore.loadAllRequests();
         boolean found = false;
         for (ServiceRequest r : all) {
@@ -82,9 +75,11 @@ public class CustomerApp {
         }
         if (!found) System.out.println("No request found for Device ID: " + id);
     }
-
-    static int readInt() {
-        while (!sc.hasNextInt()) {
+    static String readLine(){
+        return sc.nextLine().trim();
+    }
+    static int readInt(){
+        while (!sc.hasNextInt()){
             System.out.print("Enter a valid number: ");
             sc.next();
         }
