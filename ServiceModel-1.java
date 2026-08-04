@@ -1,9 +1,9 @@
 import java.util.*;
 import java.io.*;
-interface Serviceable{
+interface Serviceable {
     double estimateCost(String subCategory);
 }
-class Issue{
+class Issue {
     private String category;
     private String subCategory;
     private String description;
@@ -34,6 +34,8 @@ abstract class Device implements Serviceable {
     protected String brand;
     protected String model;
     protected String customerName;
+    protected Map<String, Double> costMap = new HashMap<>();
+    protected double defaultCost = 500.0;
     public Device(String deviceType, String deviceId, String brand, String model, String customerName) {
         this.deviceType = deviceType;
         this.deviceId = deviceId;
@@ -46,6 +48,10 @@ abstract class Device implements Serviceable {
     public String getCustomerName() { return customerName; }
     public abstract void showServiceOptions();
     @Override
+    public double estimateCost(String subCategory) {
+        return costMap.getOrDefault(subCategory, defaultCost);
+    }
+    @Override
     public String toString() {
         return deviceId + " - " + brand + " " + model + " (Owner: " + customerName + ")";
     }
@@ -53,6 +59,10 @@ abstract class Device implements Serviceable {
 class Mobile extends Device {
     public Mobile(String deviceId, String brand, String model, String customerName) {
         super("Mobile", deviceId, brand, model, customerName);
+        costMap.put("Screen and Display Issue", 2500.0);
+        costMap.put("Power and Battery Fault", 1200.0);
+        costMap.put("Charging and Port Problem", 700.0);
+        costMap.put("Audio and Connectivity", 900.0);
     }
     @Override
     public void showServiceOptions() {
@@ -68,20 +78,14 @@ class Mobile extends Device {
         System.out.println("  7. Fast Battery Drain");
         System.out.println("  8. Operating System Errors");
     }
-    @Override
-    public double estimateCost(String subCategory) {
-        switch (subCategory) {
-            case "Screen and Display Issue": return 2500.0;
-            case "Power and Battery Fault": return 1200.0;
-            case "Charging and Port Problem": return 700.0;
-            case "Audio and Connectivity": return 900.0;
-            default: return 500.0;
-        }
-    }
 }
 class Laptop extends Device {
     public Laptop(String deviceId, String brand, String model, String customerName) {
         super("Laptop", deviceId, brand, model, customerName);
+        defaultCost = 1000.0;
+        costMap.put("Power and Battery Issues", 3000.0);
+        costMap.put("Heat and Performance Problems", 1800.0);
+        costMap.put("Screen and Input Faults", 3500.0);
     }
     @Override
     public void showServiceOptions() {
@@ -96,17 +100,9 @@ class Laptop extends Device {
         System.out.println("  6. Virus and Malware");
         System.out.println("  7. New OS Install");
     }
-    @Override
-    public double estimateCost(String subCategory) {
-        switch (subCategory) {
-            case "Power and Battery Issues": return 3000.0;
-            case "Heat and Performance Problems": return 1800.0;
-            case "Screen and Input Faults": return 3500.0;
-            default: return 1000.0;
-        }
-    }
 }
 class ServiceRequest {
+    private static final String DELIM = "~";
     private Device device;
     private List<Issue> issues;
     private String requestDate;
@@ -135,20 +131,27 @@ class ServiceRequest {
         for (Issue i : issues) System.out.println("   -> " + i);
         System.out.println("Estimated Total Cost: Rs." + getTotalCost());
     }
+    public String toLine() {
+        Issue issue = issues.get(0);
+        return String.join(DELIM,
+                device.getDeviceType(), device.getDeviceId(), device.brand, device.model, device.getCustomerName(),
+                requestDate, requestStatus,
+                issue.getCategory(), issue.getSubCategory(), issue.getDescription(),
+                String.valueOf(issue.getEstimatedCost()), issue.getStatus());
+    }
+    public static ServiceRequest fromLine(String line) {
+        String[] p = line.split(DELIM, -1);
+        Device d = p[0].equals("Mobile") ? new Mobile(p[1], p[2], p[3], p[4]) : new Laptop(p[1], p[2], p[3], p[4]);
+        ServiceRequest r = new ServiceRequest(d, p[5], p[6]);
+        r.addIssue(new Issue(p[7], p[8], p[9], Double.parseDouble(p[10]), p[11]));
+        return r;
+    }
 }
 class DataStore {
     private static final String FILE_NAME = "requests.txt";
-    private static final String DELIM = "~";
     public static void saveRequest(ServiceRequest r) {
         try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(FILE_NAME, true)))) {
-            Issue issue = r.getIssues().get(0);
-            Device d = r.getDevice();
-            String line = String.join(DELIM,
-                    d.getDeviceType(), d.getDeviceId(), d.brand, d.model, d.getCustomerName(),
-                    r.getRequestDate(), r.getRequestStatus(),
-                    issue.getCategory(), issue.getSubCategory(), issue.getDescription(),
-                    String.valueOf(issue.getEstimatedCost()), issue.getStatus());
-            pw.println(line);
+            pw.println(r.toLine());
         } catch (IOException e) {
             System.out.println("Error saving request: " + e.getMessage());
         }
@@ -161,11 +164,7 @@ class DataStore {
             String line;
             while ((line = br.readLine()) != null) {
                 if (line.trim().isEmpty()) continue;
-                String[] p = line.split(DELIM, -1);
-                Device d = p[0].equals("Mobile") ? new Mobile(p[1], p[2], p[3], p[4]) : new Laptop(p[1], p[2], p[3], p[4]);
-                ServiceRequest r = new ServiceRequest(d, p[5], p[6]);
-                r.addIssue(new Issue(p[7], p[8], p[9], Double.parseDouble(p[10]), p[11]));
-                list.add(r);
+                list.add(ServiceRequest.fromLine(line));
             }
         } catch (IOException e) {
             System.out.println("Error loading requests: " + e.getMessage());
@@ -174,16 +173,7 @@ class DataStore {
     }
     public static void saveAll(List<ServiceRequest> requests) {
         try (PrintWriter pw = new PrintWriter(new FileWriter(FILE_NAME, false))) {
-            for (ServiceRequest r : requests) {
-                Issue issue = r.getIssues().get(0);
-                Device d = r.getDevice();
-                String line = String.join(DELIM,
-                        d.getDeviceType(), d.getDeviceId(), d.brand, d.model, d.getCustomerName(),
-                        r.getRequestDate(), r.getRequestStatus(),
-                        issue.getCategory(), issue.getSubCategory(), issue.getDescription(),
-                        String.valueOf(issue.getEstimatedCost()), issue.getStatus());
-                pw.println(line);
-            }
+            for (ServiceRequest r : requests) pw.println(r.toLine());
         } catch (IOException e) {
             System.out.println("Error updating requests: " + e.getMessage());
         }
